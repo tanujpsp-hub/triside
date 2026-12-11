@@ -2,6 +2,7 @@ import { MotionConfig, motion } from 'motion/react';
 import { RouterProvider, useRouter } from './context/RouterContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { FloatingWhatsApp } from './components/FloatingWhatsApp';
 import { HomePage } from './pages/HomePage';
 import { InternshipsPage } from './pages/InternshipsPage';
 import { InternshipDetailPage } from './pages/InternshipDetailPage';
@@ -76,6 +77,7 @@ export default function App() {
           <Navbar />
           <PageRenderer />
           <Footer />
+          <FloatingWhatsApp />
         </div>
       </RouterProvider>
     </MotionConfig>
