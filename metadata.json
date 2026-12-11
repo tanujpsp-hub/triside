@@ -1,0 +1,8 @@
+{
+  "name": "TRiSIDE — Learn. Build. Serve.",
+  "description": "Indian skill development and career readiness organization offering practical internships, hands-on training programs, workshops, and verified certification.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

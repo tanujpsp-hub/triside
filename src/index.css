@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-navy-950: #091729;
+  --color-navy-900: #0e243e;
+  --color-navy-800: #163354;
+  --color-navy-700: #21456d;
+
+  --color-teal-700: #096e62;
+  --color-teal-600: #0d8a7b;
+  --color-teal-500: #119f8e;
+  --color-teal-50: #eefaf8;
+
+  --color-gold-600: #c87e08;
+  --color-gold-500: #e89b12;
+  --color-gold-100: #fef6e4;
+
+  --color-coral-600: #d1491f;
+  --color-coral-500: #e85d30;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    color: #0e243e;
+    background-color: #ffffff;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid #0d8a7b;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
