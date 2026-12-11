@@ -31,13 +31,13 @@ export function Footer() {
             <button
               type="button"
               onClick={() => navigate('/')}
-              className="inline-block bg-white rounded-xl px-3.5 py-2 cursor-pointer"
+              className="inline-block bg-white rounded-xl px-4 py-2 cursor-pointer"
               aria-label="TRiSIDE Home"
             >
               <img
                 src={SITE_CONFIG.logoUrl}
                 alt="TRiSIDE — Learn. Build. Serve."
-                className="h-9 w-auto object-contain"
+                className="h-14 sm:h-16 w-auto object-contain"
               />
             </button>
             <p className="font-display text-base font-semibold text-white tracking-tight">
@@ -50,6 +50,21 @@ export function Footer() {
             <p className="text-xs text-slate-400">
               Founded by <span className="text-slate-200 font-medium">{SITE_CONFIG.founder}</span>
             </p>
+            <div className="inline-flex items-center gap-3 rounded-xl bg-navy-900/90 border border-navy-800 px-3.5 py-2.5">
+              <div className="bg-white rounded-md px-2 py-1 shrink-0">
+                <img
+                  src={SITE_CONFIG.msmeLogoUrl}
+                  alt="Ministry of MSME, Govt. of India"
+                  className="h-7 w-auto object-contain"
+                />
+              </div>
+              <div className="text-xs leading-snug">
+                <p className="text-slate-400">MSME Registered (Govt. of India)</p>
+                <p className="font-mono font-semibold text-white tracking-wide mt-0.5">
+                  {SITE_CONFIG.msmeRegistrationNumber}
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* Navigation Column 1 */}

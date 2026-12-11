@@ -67,7 +67,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90">
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4 xl:gap-6">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-[72px] lg:h-20 flex items-center justify-between gap-2 sm:gap-4 xl:gap-5">
         {/* Zone 1: Brand Logo (Left) */}
         <button
           type="button"
@@ -78,7 +78,7 @@ export function Navbar() {
           <img
             src={SITE_CONFIG.logoUrl}
             alt="TRiSIDE — Learn. Build. Serve."
-            className="h-7 sm:h-9 lg:h-10 w-auto object-contain"
+            className="h-12 sm:h-14 lg:h-16 w-auto object-contain"
           />
         </button>
 
@@ -186,11 +186,16 @@ export function Navbar() {
 
           <span aria-hidden="true" className="hidden sm:block h-7 w-px bg-slate-200 shrink-0" />
 
-          <img
-            src={SITE_CONFIG.msmeLogoUrl}
-            alt="Ministry of MSME, Govt. of India"
-            className="h-7 sm:h-9 lg:h-10 w-auto object-contain shrink-0"
-          />
+          <div className="flex flex-col items-center shrink-0">
+            <img
+              src={SITE_CONFIG.msmeLogoUrl}
+              alt="Ministry of MSME, Govt. of India"
+              className="h-8 sm:h-9 lg:h-10 w-auto object-contain"
+            />
+            <span className="hidden sm:block text-[9px] lg:text-[10px] font-mono font-semibold text-navy-900 tracking-tight leading-none mt-0.5 whitespace-nowrap">
+              {SITE_CONFIG.msmeRegistrationNumber}
+            </span>
+          </div>
 
           <button
             type="button"
@@ -206,7 +211,7 @@ export function Navbar() {
 
       {/* Android & Mobile Responsive Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden border-t border-slate-200 bg-white max-h-[calc(100vh-4rem)] overflow-y-auto">
+        <div className="lg:hidden border-t border-slate-200 bg-white max-h-[calc(100vh-4.5rem)] overflow-y-auto">
           <nav aria-label="Mobile navigation" className="px-4 py-3 space-y-1">
             {ALL_NAV_LINKS.map((item) => {
               const active = isActive(item.to);
@@ -226,7 +231,7 @@ export function Navbar() {
                 </button>
               );
             })}
-            <div className="pt-3 pb-2 border-t border-slate-100">
+            <div className="pt-3 pb-2 border-t border-slate-100 space-y-3">
               <button
                 type="button"
                 onClick={() => handleLinkClick('/apply')}
@@ -234,6 +239,12 @@ export function Navbar() {
               >
                 Apply Now
               </button>
+              <div className="flex items-center justify-center gap-2 text-xs text-slate-600 pt-1">
+                <span>MSME Reg. No.:</span>
+                <span className="font-mono font-semibold text-navy-900">
+                  {SITE_CONFIG.msmeRegistrationNumber}
+                </span>
+              </div>
             </div>
           </nav>
         </div>

@@ -60,6 +60,19 @@ export function AboutPage() {
                 mentor-reviewed internships, hands-on workshops, and inclusive community programs
                 grounded in our core philosophy: <strong className="text-navy-900">Learn. Build. Serve.</strong>
               </p>
+              <div className="pt-2 inline-flex items-center gap-3.5 rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 self-start">
+                <img
+                  src={SITE_CONFIG.msmeLogoUrl}
+                  alt="Ministry of MSME, Govt. of India"
+                  className="h-9 w-auto object-contain shrink-0"
+                />
+                <div className="text-xs leading-snug">
+                  <p className="font-semibold text-navy-900">MSME Registered Organization</p>
+                  <p className="font-mono text-teal-700 font-semibold mt-0.5">
+                    Udyam Reg. No.: {SITE_CONFIG.msmeRegistrationNumber}
+                  </p>
+                </div>
+              </div>
             </div>
 
             <div className="lg:col-span-6">

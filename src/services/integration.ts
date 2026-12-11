@@ -1,4 +1,8 @@
 import { SITE_CONFIG } from '../data/siteConfig';
+import {
+  lookupCertificateInTable,
+  resolveGoogleSheetEndpoints,
+} from '../utils/certificateSheet';
 
 export type CertificateStatus = 'VALID' | 'INVALID' | 'REVOKED' | 'BACKEND_PENDING';
 
@@ -109,30 +113,113 @@ async function dispatchToFormSubmit(
   }
 }
 
+function parseGvizJsonToTable(rawText: string): string[][] | null {
+  const startIdx = rawText.indexOf('{');
+  const endIdx = rawText.lastIndexOf('}');
+  if (startIdx === -1 || endIdx <= startIdx) return null;
+
+  const parsed = JSON.parse(rawText.slice(startIdx, endIdx + 1));
+  const table = parsed?.table;
+  if (!table || !Array.isArray(table.cols) || !Array.isArray(table.rows)) return null;
+
+  const headers: string[] = table.cols.map((col: { label?: string; id?: string }) =>
+    String(col?.label || col?.id || '').trim()
+  );
+
+  const dataRows: string[][] = table.rows.map(
+    (row: { c?: Array<{ v?: unknown; f?: string } | null> }) =>
+      (row.c || []).map((cell) => {
+        if (!cell) return '';
+        if (typeof cell.f === 'string' && cell.f.trim()) return cell.f.trim();
+        if (cell.v === null || cell.v === undefined) return '';
+        return String(cell.v).trim();
+      })
+  );
+
+  const hasHeaderLabels = headers.some((h) => h.length > 0);
+  return hasHeaderLabels ? [headers, ...dataRows] : dataRows;
+}
+
 /**
  * Certificate Verification Adapter
- * Never returns fabricated certificate records when verification endpoint is not configured.
+ * Reads directly from TRiSIDE's Google Sheet (no Firebase or Apps Script required).
+ * Never returns fabricated certificate records when the Sheet link is not configured.
  */
 export async function verifyCertificateRecord(
   rawRegistrationNumber: string
 ): Promise<CertificateVerificationResponse> {
   const query = rawRegistrationNumber.trim().toUpperCase();
 
-  await new Promise((resolve) => setTimeout(resolve, 450));
+  await new Promise((resolve) => setTimeout(resolve, 350));
 
-  const endpoint = SITE_CONFIG.integrations.appsScriptCertificateVerifyEndpoint;
+  const googleSheetUrl = SITE_CONFIG.integrations.googleSheetUrl.trim();
+  const appsScriptEndpoint = SITE_CONFIG.integrations.appsScriptCertificateVerifyEndpoint.trim();
 
-  if (!endpoint) {
+  if (!googleSheetUrl && !appsScriptEndpoint) {
     return {
       status: 'BACKEND_PENDING',
       query,
       message:
-        'Live certificate lookup requires connecting TRiSIDE’s Google Sheets & Google Apps Script verification backend. No synthetic or mock result is displayed here.',
+        'Live certificate lookup will activate as soon as TRiSIDE’s Google Sheet link is connected. No synthetic or mock result is displayed here.',
     };
   }
 
+  // Primary simple path: Google Sheet (via Vercel /api/verify-certificate with client GViz fallback)
+  if (googleSheetUrl) {
+    try {
+      const apiRes = await fetch(`/api/verify-certificate?regNo=${encodeURIComponent(query)}`, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      });
+      const contentType = apiRes.headers.get('content-type') || '';
+      if (apiRes.ok && contentType.includes('application/json')) {
+        const data = await apiRes.json();
+        return {
+          status: data.status || 'INVALID',
+          query,
+          candidateName: data.candidateName,
+          registrationNumber: data.registrationNumber || query,
+          trainingName: data.trainingName,
+          issueDate: data.issueDate,
+          certificatePdfUrl: data.certificatePdfUrl,
+          message: data.message || 'Verification response received.',
+        };
+      }
+    } catch {
+      // Fall through to direct browser Google Sheet read for static previews
+    }
+
+    const endpoints = resolveGoogleSheetEndpoints(googleSheetUrl);
+    if (endpoints?.gvizUrl) {
+      try {
+        const gvizRes = await fetch(endpoints.gvizUrl, { method: 'GET' });
+        if (gvizRes.ok) {
+          const text = await gvizRes.text();
+          const rows = parseGvizJsonToTable(text);
+          if (rows) {
+            const match = lookupCertificateInTable(rows, query);
+            return {
+              ...match,
+              query,
+            };
+          }
+        }
+      } catch {
+        // Fall through to error message below
+      }
+    }
+
+    return {
+      status: 'BACKEND_PENDING',
+      query,
+      message:
+        'Unable to read TRiSIDE’s Google Sheet right now. Please ensure the Sheet is shared as "Anyone with the link (Viewer)" or email triside26@gmail.com for manual confirmation.',
+    };
+  }
+
+  // Optional legacy path: Google Apps Script endpoint
   try {
-    const res = await fetch(`${endpoint}?regNo=${encodeURIComponent(query)}`, {
+    const res = await fetch(`${appsScriptEndpoint}?regNo=${encodeURIComponent(query)}`, {
       method: 'GET',
       headers: { Accept: 'application/json' },
     });

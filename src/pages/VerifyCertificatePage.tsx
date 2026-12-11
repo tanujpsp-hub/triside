@@ -118,11 +118,11 @@ export function VerifyCertificatePage() {
                 <div className="flex items-start gap-3 text-sm text-slate-600">
                   <Info className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-semibold text-navy-900">Live Backend Integration Notice</p>
+                    <p className="font-semibold text-navy-900">Google Sheet Verification Portal</p>
                     <p className="mt-1 leading-relaxed">
-                      This verification portal is structured for direct connection to TRiSIDE’s
-                      Google Sheets, Google Apps Script, and Google Drive certificate registry.
-                      Live lookup activates once the official backend endpoint is connected.
+                      This portal connects directly to TRiSIDE’s official Google Sheet certificate
+                      list. Enter the Unique Registration ID printed on the certificate to check its
+                      validity instantly.
                     </p>
                   </div>
                 </div>

@@ -18,6 +18,7 @@ export const SITE_CONFIG = {
   locationLabel: 'India · Online, Campus & Hybrid Programs',
   logoUrl: '/assets/aistudio/WhatsApp_Image_2026-12-11_at_9.01.55_AM_c9474b5c.jpeg',
   msmeLogoUrl: '/assets/aistudio/msme-CAKR4iwK_73585644.png',
+  msmeRegistrationNumber: 'UDYAM-RJ-17-0707793',
 
   /**
    * High-resolution editorial images (replaceable with official TRiSIDE photographs at any time)
@@ -67,13 +68,18 @@ export const SITE_CONFIG = {
   ],
 
   /**
-   * Direct Email Delivery (No separate database used for inquiries, applications, or registrations)
+   * Direct Email Delivery & Google Sheet Certificate Verification (Zero Firebase / Zero Database)
    */
   integrations: {
     emailFormEndpoint: 'https://formsubmit.co/ajax/triside26@gmail.com',
+    /**
+     * Paste your Google Sheet share link here (Share -> Anyone with the link -> Viewer)
+     * Example: https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=sharing
+     */
+    googleSheetUrl: '',
     appsScriptCertificateVerifyEndpoint: '',
     googleDriveCertificatesNote:
-      'Each issued TRiSIDE certificate includes a unique QR code pointing directly to its official PDF stored in TRiSIDE Google Drive.',
+      'Each issued TRiSIDE certificate can include a unique ID and optional Google Drive PDF link stored in TRiSIDE’s certificate Google Sheet.',
   },
 } as const;
 
