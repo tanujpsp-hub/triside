@@ -21,6 +21,7 @@ export interface ApplicationFormPayload {
   qualification: string;
   interestedProgram: string;
   preferredMode: string;
+  formSource?: string;
   resumeFile?: File | null;
   submittedAt: string;
 }
@@ -38,6 +39,74 @@ export interface EmailSubmissionResult {
   delivered: boolean;
   needsActivation?: boolean;
   message: string;
+}
+
+async function dispatchToFormSubmit(
+  fields: Record<string, string>,
+  attachment?: File | null
+): Promise<EmailSubmissionResult> {
+  const endpoint = SITE_CONFIG.integrations.emailFormEndpoint;
+
+  try {
+    let res: Response;
+
+    if (attachment) {
+      const formData = new FormData();
+      Object.entries(fields).forEach(([key, value]) => {
+        formData.append(key, value);
+      });
+      formData.append('attachment', attachment, attachment.name);
+
+      res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+        },
+        body: formData,
+      });
+    } else {
+      res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(fields),
+      });
+    }
+
+    const data = await res.json().catch(() => ({}));
+    const rawMsg = typeof data?.message === 'string' ? data.message : '';
+    const lowerMsg = rawMsg.toLowerCase();
+
+    if (lowerMsg.includes('activat') || lowerMsg.includes('confirm')) {
+      return {
+        delivered: false,
+        needsActivation: true,
+        message: `FormSubmit requires one-time activation for this domain (${window.location.origin}). Check ${SITE_CONFIG.email} (including Spam) and click the activation link, or send directly via Email App below.`,
+      };
+    }
+
+    const isSuccess = res.ok && (data?.success === true || data?.success === 'true');
+    if (isSuccess) {
+      return {
+        delivered: true,
+        message: `Sent directly to ${SITE_CONFIG.email}. Please check your Inbox (or Spam folder if testing for the first time).`,
+      };
+    }
+
+    return {
+      delivered: false,
+      message:
+        rawMsg ||
+        `Email service did not confirm delivery. Please click "Open Email" below to send directly to ${SITE_CONFIG.email}.`,
+    };
+  } catch {
+    return {
+      delivered: false,
+      message: `Unable to reach the email delivery service right now. Please click "Open Email" or WhatsApp below to reach ${SITE_CONFIG.email} directly.`,
+    };
+  }
 }
 
 /**
@@ -92,146 +161,50 @@ export async function verifyCertificateRecord(
 }
 
 /**
- * Direct Email Delivery for Applications & Course Registrations (Zero Database)
- * Sends all candidate details and optional resume attachment straight to triside26@gmail.com.
+ * Direct Email Delivery for Applications & Floating Quick Registrations (Zero Database)
+ * Uses JSON for text-only submissions and FormData when a resume attachment is included.
  */
 export async function submitApplicationForm(
   payload: ApplicationFormPayload
 ): Promise<EmailSubmissionResult> {
-  const endpoint = SITE_CONFIG.integrations.emailFormEndpoint;
+  const sourceLabel = payload.formSource || 'Internship / Training Application';
+  const programLabel = payload.interestedProgram || 'General Registration';
 
-  const formData = new FormData();
-  formData.append(
-    '_subject',
-    `TRiSIDE Application${payload.interestedProgram ? `: ${payload.interestedProgram}` : ''} — ${payload.candidateName}`
-  );
-  formData.append('_replyto', payload.email);
-  formData.append('_template', 'table');
-  formData.append('_captcha', 'false');
+  const fields: Record<string, string> = {
+    _subject: `TRiSIDE ${sourceLabel} - ${payload.candidateName} (${programLabel})`,
+    _template: 'table',
+    _captcha: 'false',
+    name: payload.candidateName,
+    email: payload.email,
+    mobile_number: payload.mobileNumber,
+    form_source: sourceLabel,
+    interested_program: programLabel,
+    course_or_qualification: payload.qualification || 'Not specified',
+    college_or_institution: payload.institution || 'Not specified',
+    preferred_mode: payload.preferredMode || 'Not specified',
+    submitted_at: new Date(payload.submittedAt).toLocaleString('en-IN'),
+  };
 
-  formData.append('Form Type', 'Internship / Training Application');
-  formData.append('Candidate Name', payload.candidateName);
-  formData.append('Mobile Number', payload.mobileNumber);
-  formData.append('Email', payload.email);
-  formData.append('College / Institution', payload.institution || 'Not specified');
-  formData.append('Qualification', payload.qualification || 'Not specified');
-  formData.append(
-    'Interested Internship or Training',
-    payload.interestedProgram || 'Not specified'
-  );
-  formData.append('Preferred Mode', payload.preferredMode || 'Not specified');
-  formData.append('Submitted At', new Date(payload.submittedAt).toLocaleString('en-IN'));
-
-  if (payload.resumeFile) {
-    formData.append('attachment', payload.resumeFile, payload.resumeFile.name);
-  }
-
-  try {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-      },
-      body: formData,
-    });
-
-    const data = await res.json().catch(() => ({}));
-    const rawMsg = typeof data?.message === 'string' ? data.message : '';
-    const isSuccess = res.ok && (data?.success === true || data?.success === 'true');
-
-    if (isSuccess) {
-      return {
-        delivered: true,
-        message: `Your application has been sent directly to ${SITE_CONFIG.email}. Our team will contact you soon.`,
-      };
-    }
-
-    if (rawMsg.toLowerCase().includes('activat') || rawMsg.toLowerCase().includes('confirm')) {
-      return {
-        delivered: true,
-        needsActivation: true,
-        message: `An activation email was sent to ${SITE_CONFIG.email}. Once the TRiSIDE inbox confirms the one-time activation link, all future applications arrive automatically.`,
-      };
-    }
-
-    return {
-      delivered: false,
-      message:
-        rawMsg ||
-        `We could not automatically deliver your email right now. Please click "Send via Email App" or WhatsApp below to reach ${SITE_CONFIG.email} directly.`,
-    };
-  } catch {
-    return {
-      delivered: false,
-      message: `Unable to reach the email delivery service right now. Please click "Send via Email App" or WhatsApp below to send your application directly to ${SITE_CONFIG.email}.`,
-    };
-  }
+  return dispatchToFormSubmit(fields, payload.resumeFile);
 }
 
 /**
  * Direct Email Delivery for Contact Inquiries (Zero Database)
- * Sends all enquiry details directly to triside26@gmail.com.
  */
 export async function submitContactForm(
   payload: ContactFormPayload
 ): Promise<EmailSubmissionResult> {
-  const endpoint = SITE_CONFIG.integrations.emailFormEndpoint;
+  const fields: Record<string, string> = {
+    _subject: `TRiSIDE Website Inquiry - ${payload.subject || payload.name}`,
+    _template: 'table',
+    _captcha: 'false',
+    name: payload.name,
+    email: payload.email,
+    mobile_number: payload.mobileNumber,
+    subject: payload.subject || 'General Inquiry',
+    message: payload.message || 'Not specified',
+    submitted_at: new Date(payload.submittedAt).toLocaleString('en-IN'),
+  };
 
-  const formData = new FormData();
-  formData.append(
-    '_subject',
-    `TRiSIDE Inquiry${payload.subject ? `: ${payload.subject}` : ''} — ${payload.name}`
-  );
-  formData.append('_replyto', payload.email);
-  formData.append('_template', 'table');
-  formData.append('_captcha', 'false');
-
-  formData.append('Form Type', 'Website Inquiry');
-  formData.append('Name', payload.name);
-  formData.append('Mobile Number', payload.mobileNumber);
-  formData.append('Email', payload.email);
-  formData.append('Subject', payload.subject || 'General Inquiry');
-  formData.append('Message', payload.message || 'Not specified');
-  formData.append('Submitted At', new Date(payload.submittedAt).toLocaleString('en-IN'));
-
-  try {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-      },
-      body: formData,
-    });
-
-    const data = await res.json().catch(() => ({}));
-    const rawMsg = typeof data?.message === 'string' ? data.message : '';
-    const isSuccess = res.ok && (data?.success === true || data?.success === 'true');
-
-    if (isSuccess) {
-      return {
-        delivered: true,
-        message: `Thank you! Your inquiry has been emailed directly to ${SITE_CONFIG.email}.`,
-      };
-    }
-
-    if (rawMsg.toLowerCase().includes('activat') || rawMsg.toLowerCase().includes('confirm')) {
-      return {
-        delivered: true,
-        needsActivation: true,
-        message: `A one-time activation link has been sent to ${SITE_CONFIG.email}. Once confirmed, all website inquiries will be delivered straight to that inbox.`,
-      };
-    }
-
-    return {
-      delivered: false,
-      message:
-        rawMsg ||
-        `Automatic email delivery encountered an issue. Use the direct Email or WhatsApp buttons below to reach ${SITE_CONFIG.email} right away.`,
-    };
-  } catch {
-    return {
-      delivered: false,
-      message: `Unable to reach the email delivery service right now. Please click "Send via Email App" or WhatsApp below to contact ${SITE_CONFIG.email} immediately.`,
-    };
-  }
+  return dispatchToFormSubmit(fields);
 }

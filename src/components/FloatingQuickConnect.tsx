@@ -60,10 +60,11 @@ export function FloatingQuickConnect() {
       candidateName: name.trim(),
       mobileNumber: mobile.trim(),
       email: email.trim(),
-      institution: 'Submitted via Quick Registration Box',
+      institution: 'Not specified',
       qualification: stream || 'Not specified',
       interestedProgram: `Internship: ${internship}`,
       preferredMode: 'Online / Hybrid',
+      formSource: 'Floating Quick Registration',
       submittedAt: new Date().toISOString(),
     });
     setSubmitting(false);
