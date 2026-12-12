@@ -28,7 +28,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const rawParam = req.query?.regNo;
   const regNo = (Array.isArray(rawParam) ? rawParam[0] : rawParam || '').trim().toUpperCase();
 
-  if (!regNo || regNo.length < 4) {
+  if (!regNo) {
     res.status(400).json({
       status: 'INVALID',
       message: 'Please provide a valid TRiSIDE Registration Number.',
@@ -87,7 +87,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       status: 'BACKEND_PENDING',
       query: regNo,
       message:
-        'Unable to reach TRiSIDE’s Google Sheet right now. Please try again in a moment or email triside26@gmail.com.',
+        'Unable to reach TRiSIDE’s certificate registry right now. Please try again in a moment or email triside26@gmail.com.',
     });
   }
 }

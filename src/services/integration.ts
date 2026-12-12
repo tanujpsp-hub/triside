@@ -11,7 +11,9 @@ export interface CertificateVerificationResponse {
   query: string;
   candidateName?: string;
   registrationNumber?: string;
+  organizationName?: string;
   trainingName?: string;
+  duration?: string;
   issueDate?: string;
   certificatePdfUrl?: string;
   message: string;
@@ -179,7 +181,9 @@ export async function verifyCertificateRecord(
           query,
           candidateName: data.candidateName,
           registrationNumber: data.registrationNumber || query,
+          organizationName: data.organizationName,
           trainingName: data.trainingName,
+          duration: data.duration,
           issueDate: data.issueDate,
           certificatePdfUrl: data.certificatePdfUrl,
           message: data.message || 'Verification response received.',
@@ -213,7 +217,7 @@ export async function verifyCertificateRecord(
       status: 'BACKEND_PENDING',
       query,
       message:
-        'Unable to read TRiSIDE’s Google Sheet right now. Please ensure the Sheet is shared as "Anyone with the link (Viewer)" or email triside26@gmail.com for manual confirmation.',
+        'Unable to reach TRiSIDE’s certificate registry right now. Please try again in a moment or email triside26@gmail.com for manual confirmation.',
     };
   }
 

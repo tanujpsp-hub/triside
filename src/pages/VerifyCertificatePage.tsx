@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  Download,
   ExternalLink,
   FileCheck2,
+  FileText,
   Info,
   Loader2,
   QrCode,
@@ -15,6 +17,7 @@ import {
   CertificateVerificationResponse,
   verifyCertificateRecord,
 } from '../services/integration';
+import { resolveCertificatePdfUrls } from '../utils/certificateSheet';
 import { SITE_CONFIG } from '../data/siteConfig';
 import { PageHeader } from '../components/PageHeader';
 import { useRouter } from '../context/RouterContext';
@@ -34,11 +37,6 @@ export function VerifyCertificatePage() {
       setResult(null);
       return;
     }
-    if (cleaned.length < 4) {
-      setValidationError('Registration Number appears too short. Please check your certificate.');
-      setResult(null);
-      return;
-    }
 
     setValidationError('');
     setLoading(true);
@@ -53,7 +51,7 @@ export function VerifyCertificatePage() {
       <PageHeader
         eyebrow="Credential Verification"
         title="Verify Your TRiSIDE Certificate"
-        subtitle="Confirm the authenticity of a TRiSIDE training or internship certificate using its unique Registration Number or by scanning the certificate’s Google Drive QR code."
+        subtitle="Confirm the authenticity of a TRiSIDE training or internship certificate using its unique Registration ID and view or download the official certificate copy."
         breadcrumb={[{ label: 'Home', to: '/' }, { label: 'Verify Certificate' }]}
       />
 
@@ -118,11 +116,10 @@ export function VerifyCertificatePage() {
                 <div className="flex items-start gap-3 text-sm text-slate-600">
                   <Info className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-semibold text-navy-900">Google Sheet Verification Portal</p>
+                    <p className="font-semibold text-navy-900">Instant Online Verification</p>
                     <p className="mt-1 leading-relaxed">
-                      This portal connects directly to TRiSIDE’s official Google Sheet certificate
-                      list. Enter the Unique Registration ID printed on the certificate to check its
-                      validity instantly.
+                      Enter the exact Unique Registration ID printed on your TRiSIDE certificate to
+                      verify authenticity and view or download the official certificate document.
                     </p>
                   </div>
                 </div>
@@ -143,7 +140,7 @@ export function VerifyCertificatePage() {
                   <div className="flex items-center gap-2.5 text-navy-900">
                     <AlertCircle className="w-5 h-5 text-gold-600 shrink-0" />
                     <span className="font-display font-bold text-base">
-                      Backend Integration Required for Live Verification
+                      Verification Service Temporarily Unavailable
                     </span>
                   </div>
                   <p className="text-sm text-slate-600 leading-relaxed">
@@ -173,56 +170,125 @@ export function VerifyCertificatePage() {
                 </div>
               )}
 
-              {result && result.status === 'VALID' && (
-                <div
-                  role="status"
-                  className="p-6 bg-white border border-teal-600/40 rounded-xl space-y-4"
-                >
-                  <div className="flex items-center gap-2.5 text-teal-700">
-                    <CheckCircle2 className="w-5 h-5 shrink-0" />
-                    <span className="font-display font-bold text-base">
-                      Status: VALID Certificate
-                    </span>
+              {result && result.status === 'VALID' && (() => {
+                const pdfUrls = resolveCertificatePdfUrls(result.certificatePdfUrl);
+                return (
+                  <div
+                    role="status"
+                    className="p-6 bg-white border border-teal-600/40 rounded-xl space-y-5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 text-teal-700">
+                        <CheckCircle2 className="w-5 h-5 shrink-0" />
+                        <span className="font-display font-bold text-base">
+                          Status: VALID Certificate
+                        </span>
+                      </div>
+                      {pdfUrls && (
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <a
+                            href={pdfUrls.viewUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-teal-700 transition-colors"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            <span>View Official PDF</span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                          <a
+                            href={pdfUrls.downloadUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            download
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-xs font-semibold hover:bg-teal-100 transition-colors"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Download PDF</span>
+                          </a>
+                        </div>
+                      )}
+                    </div>
+
+                    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm pt-3 border-t border-slate-100">
+                      <div>
+                        <dt className="text-xs text-slate-500">Candidate Name</dt>
+                        <dd className="font-semibold text-navy-900 mt-0.5">
+                          {result.candidateName}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-slate-500">Registration Number</dt>
+                        <dd className="font-mono font-semibold text-navy-900 tabular-nums mt-0.5">
+                          {result.registrationNumber}
+                        </dd>
+                      </div>
+                      {result.organizationName && (
+                        <div>
+                          <dt className="text-xs text-slate-500">Organization / Institution</dt>
+                          <dd className="font-semibold text-navy-900 mt-0.5">
+                            {result.organizationName}
+                          </dd>
+                        </div>
+                      )}
+                      <div>
+                        <dt className="text-xs text-slate-500">Training / Internship Name</dt>
+                        <dd className="font-semibold text-navy-900 mt-0.5">
+                          {result.trainingName}
+                        </dd>
+                      </div>
+                      {result.duration && (
+                        <div>
+                          <dt className="text-xs text-slate-500">Duration</dt>
+                          <dd className="font-medium text-navy-900 mt-0.5">{result.duration}</dd>
+                        </div>
+                      )}
+                      <div>
+                        <dt className="text-xs text-slate-500">Issue Date</dt>
+                        <dd className="font-medium text-navy-900 tabular-nums mt-0.5">
+                          {result.issueDate}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    {pdfUrls && (
+                      <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-semibold text-navy-900">
+                            Official Certificate Document Preview
+                          </p>
+                          <a
+                            href={pdfUrls.viewUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs font-medium text-teal-700 hover:text-navy-900 underline underline-offset-2"
+                          >
+                            Open full screen
+                          </a>
+                        </div>
+                        {pdfUrls.isImage ? (
+                          <div className="w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2">
+                            <img
+                              src={pdfUrls.previewUrl}
+                              alt={`Official Certificate for ${result.registrationNumber}`}
+                              className="w-full h-auto max-h-[540px] object-contain mx-auto rounded-lg"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-full h-[420px] sm:h-[520px] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                            <iframe
+                              src={pdfUrls.previewUrl}
+                              title={`Official Certificate PDF for ${result.registrationNumber}`}
+                              className="w-full h-full border-0"
+                              allow="autoplay"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm pt-2 border-t border-slate-100">
-                    <div>
-                      <dt className="text-xs text-slate-500">Candidate Name</dt>
-                      <dd className="font-semibold text-navy-900 mt-0.5">
-                        {result.candidateName}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-slate-500">Registration Number</dt>
-                      <dd className="font-mono font-semibold text-navy-900 tabular-nums mt-0.5">
-                        {result.registrationNumber}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-slate-500">Training / Internship Name</dt>
-                      <dd className="font-semibold text-navy-900 mt-0.5">{result.trainingName}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-slate-500">Issue Date</dt>
-                      <dd className="font-medium text-navy-900 tabular-nums mt-0.5">
-                        {result.issueDate}
-                      </dd>
-                    </div>
-                  </dl>
-                  {result.certificatePdfUrl && (
-                    <div className="pt-2">
-                      <a
-                        href={result.certificatePdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-teal-700 transition-colors"
-                      >
-                        <span>Open Official Certificate PDF</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    </div>
-                  )}
-                </div>
-              )}
+                );
+              })()}
 
               {result && result.status === 'INVALID' && (
                 <div role="status" className="p-5 bg-white border border-coral-500/40 rounded-xl">
@@ -256,8 +322,8 @@ export function VerifyCertificatePage() {
                 </h2>
               </div>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Once live verification is connected, every lookup returns one of three transparent
-                statuses:
+                Every lookup checks TRiSIDE’s official certificate registry and returns one of three
+                transparent statuses:
               </p>
               <ul className="space-y-3 text-sm">
                 <li className="flex items-start gap-2.5">
@@ -266,8 +332,9 @@ export function VerifyCertificatePage() {
                     <span className="font-semibold text-navy-900">VALID</span>
                     <span className="text-slate-600">
                       {' '}
-                      — Matches an issued TRiSIDE record and displays Candidate Name, Registration
-                      Number, Training Name, Issue Date, and Official Certificate PDF link.
+                      — Matches an issued TRiSIDE record and displays Candidate Name, Unique ID,
+                      Organization, Course / Internship, Duration, Issue Date, and the Official
+                      Certificate document.
                     </span>
                   </div>
                 </li>
@@ -277,7 +344,7 @@ export function VerifyCertificatePage() {
                     <span className="font-semibold text-navy-900">INVALID</span>
                     <span className="text-slate-600">
                       {' '}
-                      — No matching Registration Number found in the official TRiSIDE registry.
+                      — No matching Registration ID found in the official TRiSIDE registry.
                     </span>
                   </div>
                 </li>
@@ -298,20 +365,21 @@ export function VerifyCertificatePage() {
               <div className="flex items-center gap-2.5">
                 <QrCode className="w-5 h-5 text-teal-700" />
                 <h2 className="font-display text-lg font-bold text-navy-900">
-                  Direct QR Code Verification
+                  Official Certificate Details
                 </h2>
               </div>
               <p className="text-sm text-slate-600 leading-relaxed">
                 {SITE_CONFIG.integrations.googleDriveCertificatesNote}
               </p>
               <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80 text-xs text-slate-600 space-y-2">
-                <p className="font-semibold text-navy-900">Valid Certificate Record Fields:</p>
+                <p className="font-semibold text-navy-900">Verified Record Includes:</p>
                 <div className="grid grid-cols-2 gap-y-1.5 gap-x-4">
                   <span>• Candidate Name</span>
-                  <span>• Registration Number</span>
-                  <span>• Training Name</span>
-                  <span>• Issue Date</span>
-                  <span className="col-span-2">• Direct Google Drive Certificate PDF Link</span>
+                  <span>• Unique Registration ID</span>
+                  <span>• Organization / Institution</span>
+                  <span>• Course / Internship</span>
+                  <span>• Duration &amp; Issue Date</span>
+                  <span>• Official Certificate PDF</span>
                 </div>
               </div>
             </div>

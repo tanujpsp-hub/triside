@@ -2,10 +2,74 @@ export interface ParsedCertificateMatch {
   status: 'VALID' | 'INVALID' | 'REVOKED';
   candidateName?: string;
   registrationNumber?: string;
+  organizationName?: string;
   trainingName?: string;
+  duration?: string;
   issueDate?: string;
   certificatePdfUrl?: string;
   message: string;
+}
+
+export interface ResolvedCertificatePdf {
+  viewUrl: string;
+  previewUrl: string;
+  downloadUrl: string;
+  isImage: boolean;
+}
+
+/**
+ * Converts a Google Drive share link or direct PDF/image URL into clean view, embedded preview,
+ * and direct download URLs for certificate verification.
+ */
+export function resolveCertificatePdfUrls(rawUrl?: string): ResolvedCertificatePdf | null {
+  if (!rawUrl) return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  // Match Google Drive file ID from /file/d/<ID>/..., open?id=<ID>, or uc?id=<ID>
+  const driveIdMatch =
+    trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i) ||
+    trimmed.match(/drive\.google\.com\/(?:open|uc)\?[^#]*\bid=([a-zA-Z0-9_-]+)/i);
+
+  if (driveIdMatch) {
+    const fileId = driveIdMatch[1];
+    return {
+      viewUrl: `https://drive.google.com/file/d/${fileId}/view`,
+      previewUrl: `https://drive.google.com/file/d/${fileId}/preview`,
+      downloadUrl: `https://drive.google.com/uc?export=download&id=${fileId}`,
+      isImage: false,
+    };
+  }
+
+  const isDirectImage = /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(trimmed);
+
+  // Relative local PDF/image path (e.g., /certificates/TRISIDE-2026-0001.pdf)
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return {
+      viewUrl: trimmed,
+      previewUrl: trimmed,
+      downloadUrl: trimmed,
+      isImage: isDirectImage,
+    };
+  }
+
+  // Standard HTTPS/HTTP PDF or image URL
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      const safeUrl = parsed.toString();
+      return {
+        viewUrl: safeUrl,
+        previewUrl: safeUrl,
+        downloadUrl: safeUrl,
+        isImage: isDirectImage,
+      };
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
 }
 
 export interface SheetUrlInfo {
@@ -108,6 +172,9 @@ function sanitizeSafeHttpUrl(raw?: string): string | undefined {
   if (!raw) return undefined;
   const trimmed = raw.trim();
   if (!trimmed) return undefined;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return trimmed;
+  }
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
@@ -126,6 +193,10 @@ function normalizeHeader(value: string): string {
 function findColumnIndex(headers: string[], patterns: string[], fallbackIndex: number): number {
   const idx = headers.findIndex((header) => patterns.some((p) => header.includes(p)));
   return idx >= 0 ? idx : fallbackIndex;
+}
+
+function findOptionalColumnIndex(headers: string[], patterns: string[]): number {
+  return headers.findIndex((header) => patterns.some((p) => header.includes(p)));
 }
 
 /**
@@ -156,21 +227,34 @@ export function lookupCertificateInTable(
     ['studentname', 'candidatename', 'fullname', 'name'],
     1
   );
+  const orgCol = findOptionalColumnIndex(normalizedHeaders, [
+    'organization',
+    'organisation',
+    'college',
+    'school',
+    'institution',
+    'institute',
+  ]);
   const courseCol = findColumnIndex(
     normalizedHeaders,
     ['course', 'training', 'internship', 'program', 'domain'],
-    2
+    orgCol >= 0 ? 3 : 2
   );
+  const durationCol = findOptionalColumnIndex(normalizedHeaders, ['duration', 'period', 'tenure']);
   const dateCol = findColumnIndex(
     normalizedHeaders,
     ['issuedate', 'date', 'issued', 'completiondate'],
-    3
+    durationCol >= 0 ? 5 : 3
   );
-  const statusCol = findColumnIndex(normalizedHeaders, ['status', 'state'], 4);
+  const statusCol = findColumnIndex(
+    normalizedHeaders,
+    ['status', 'state'],
+    durationCol >= 0 ? 6 : 4
+  );
   const pdfCol = findColumnIndex(
     normalizedHeaders,
-    ['pdf', 'drive', 'link', 'url', 'certificate'],
-    5
+    ['pdf', 'drive', 'link', 'url', 'document', 'file'],
+    durationCol >= 0 ? 7 : 5
   );
 
   for (let i = 1; i < rows.length; i += 1) {
@@ -180,7 +264,9 @@ export function lookupCertificateInTable(
     if (rowId && rowId === query) {
       const rawStatus = (row[statusCol] || 'VALID').trim().toUpperCase();
       const candidateName = (row[nameCol] || '').trim();
+      const organizationName = orgCol >= 0 ? (row[orgCol] || '').trim() : '';
       const trainingName = (row[courseCol] || '').trim();
+      const duration = durationCol >= 0 ? (row[durationCol] || '').trim() : '';
       const issueDate = (row[dateCol] || '').trim();
       const certificatePdfUrl = sanitizeSafeHttpUrl(row[pdfCol]);
 
@@ -189,14 +275,16 @@ export function lookupCertificateInTable(
           status: 'REVOKED',
           registrationNumber: rowId,
           candidateName: candidateName || undefined,
+          organizationName: organizationName || undefined,
           trainingName: trainingName || undefined,
+          duration: duration || undefined,
           issueDate: issueDate || undefined,
           message:
             'This certificate was previously issued by TRiSIDE but has been marked as REVOKED.',
         };
       }
 
-      if (rawStatus === 'INVALID') {
+      if (rawStatus === 'INVALID' || rawStatus === 'REJECTED') {
         return {
           status: 'INVALID',
           registrationNumber: rowId,
@@ -208,7 +296,9 @@ export function lookupCertificateInTable(
         status: 'VALID',
         registrationNumber: rowId,
         candidateName: candidateName || 'Verified Candidate',
+        organizationName: organizationName || undefined,
         trainingName: trainingName || 'TRiSIDE Program',
+        duration: duration || undefined,
         issueDate: issueDate || 'Issued',
         certificatePdfUrl,
         message: 'Official TRiSIDE certificate verified successfully.',

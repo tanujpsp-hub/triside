@@ -73,13 +73,13 @@ export const SITE_CONFIG = {
   integrations: {
     emailFormEndpoint: 'https://formsubmit.co/ajax/triside26@gmail.com',
     /**
-     * Paste your Google Sheet share link here (Share -> Anyone with the link -> Viewer)
-     * Example: https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=sharing
+     * Connected TRiSIDE Certificate Verification Google Sheet (Anyone with the link -> Viewer)
      */
-    googleSheetUrl: '',
+    googleSheetUrl:
+      'https://docs.google.com/spreadsheets/d/123sX6RsRPPgMxvi5ZEH8duILhT5702pLtNWzUcpnptc/edit?gid=0#gid=0',
     appsScriptCertificateVerifyEndpoint: '',
     googleDriveCertificatesNote:
-      'Each issued TRiSIDE certificate can include a unique ID and optional Google Drive PDF link stored in TRiSIDE’s certificate Google Sheet.',
+      'Every issued TRiSIDE certificate carries a unique Registration ID so students, colleges, and employers can confirm authenticity and access the official certificate document anytime.',
   },
 } as const;
 
