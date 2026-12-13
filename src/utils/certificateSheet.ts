@@ -13,6 +13,7 @@ export interface ParsedCertificateMatch {
 export interface ResolvedCertificatePdf {
   viewUrl: string;
   previewUrl: string;
+  fallbackPreviewUrl?: string;
   downloadUrl: string;
   isImage: boolean;
 }
@@ -20,6 +21,8 @@ export interface ResolvedCertificatePdf {
 /**
  * Converts a Google Drive share link or direct PDF/image URL into clean view, embedded preview,
  * and direct download URLs for certificate verification.
+ * Uses lh3.googleusercontent.com for Google Drive previews to avoid Google Drive's iframe
+ * multi-account 404 error (works reliably for both PDF and JPG/PNG certificates).
  */
 export function resolveCertificatePdfUrls(rawUrl?: string): ResolvedCertificatePdf | null {
   if (!rawUrl) return null;
@@ -29,15 +32,16 @@ export function resolveCertificatePdfUrls(rawUrl?: string): ResolvedCertificateP
   // Match Google Drive file ID from /file/d/<ID>/..., open?id=<ID>, or uc?id=<ID>
   const driveIdMatch =
     trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i) ||
-    trimmed.match(/drive\.google\.com\/(?:open|uc)\?[^#]*\bid=([a-zA-Z0-9_-]+)/i);
+    trimmed.match(/drive\.google\.com\/(?:open|uc|thumbnail)\?[^#]*\bid=([a-zA-Z0-9_-]+)/i);
 
   if (driveIdMatch) {
     const fileId = driveIdMatch[1];
     return {
       viewUrl: `https://drive.google.com/file/d/${fileId}/view`,
-      previewUrl: `https://drive.google.com/file/d/${fileId}/preview`,
+      previewUrl: `https://lh3.googleusercontent.com/d/${fileId}=w1600`,
+      fallbackPreviewUrl: `https://drive.google.com/thumbnail?id=${fileId}&sz=w1600`,
       downloadUrl: `https://drive.google.com/uc?export=download&id=${fileId}`,
-      isImage: false,
+      isImage: true,
     };
   }
 

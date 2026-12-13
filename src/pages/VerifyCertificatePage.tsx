@@ -28,6 +28,7 @@ export function VerifyCertificatePage() {
   const [validationError, setValidationError] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<CertificateVerificationResponse | null>(null);
+  const [previewStage, setPreviewStage] = useState<'primary' | 'fallback' | 'unavailable'>('primary');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,6 +42,7 @@ export function VerifyCertificatePage() {
     setValidationError('');
     setLoading(true);
     setResult(null);
+    setPreviewStage('primary');
     const response = await verifyCertificateRecord(cleaned);
     setLoading(false);
     setResult(response);
@@ -267,13 +269,60 @@ export function VerifyCertificatePage() {
                           </a>
                         </div>
                         {pdfUrls.isImage ? (
-                          <div className="w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2">
-                            <img
-                              src={pdfUrls.previewUrl}
-                              alt={`Official Certificate for ${result.registrationNumber}`}
-                              className="w-full h-auto max-h-[540px] object-contain mx-auto rounded-lg"
-                            />
-                          </div>
+                          previewStage === 'unavailable' ? (
+                            <div className="w-full rounded-xl border border-slate-200 bg-slate-50 p-6 text-center space-y-3">
+                              <p className="text-sm font-medium text-navy-900">
+                                Direct inline preview could not be loaded on this browser.
+                              </p>
+                              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                                <a
+                                  href={pdfUrls.viewUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-teal-700 transition-colors"
+                                >
+                                  <FileText className="w-3.5 h-3.5" />
+                                  <span>View Official Certificate</span>
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                </a>
+                                <a
+                                  href={pdfUrls.downloadUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  download
+                                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-xs font-semibold hover:bg-teal-100 transition-colors"
+                                >
+                                  <Download className="w-3.5 h-3.5" />
+                                  <span>Download Copy</span>
+                                </a>
+                              </div>
+                            </div>
+                          ) : (
+                            <a
+                              href={pdfUrls.viewUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 hover:border-teal-600/50 transition-colors"
+                            >
+                              <img
+                                src={
+                                  previewStage === 'fallback' && pdfUrls.fallbackPreviewUrl
+                                    ? pdfUrls.fallbackPreviewUrl
+                                    : pdfUrls.previewUrl
+                                }
+                                alt={`Official Certificate for ${result.registrationNumber}`}
+                                referrerPolicy="no-referrer"
+                                onError={() => {
+                                  if (previewStage === 'primary' && pdfUrls.fallbackPreviewUrl) {
+                                    setPreviewStage('fallback');
+                                  } else {
+                                    setPreviewStage('unavailable');
+                                  }
+                                }}
+                                className="w-full h-auto max-h-[560px] object-contain mx-auto rounded-lg"
+                              />
+                            </a>
+                          )
                         ) : (
                           <div className="w-full h-[420px] sm:h-[520px] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
                             <iframe
